@@ -1,0 +1,6 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "airun.settings": {
+        "workspaceId": "edd1f476-c684-4cc0-9acb-36a4b330aaa1"
+    }
+}

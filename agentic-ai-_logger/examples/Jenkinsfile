@@ -1,0 +1,86 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'SERVICE_NAME', defaultValue: 'product-release-dashboard', description: 'Deployed static application name')
+        string(name: 'RELEASE_VERSION', defaultValue: '', description: 'Current release version')
+        string(name: 'PREVIOUS_RELEASE_VERSION', defaultValue: '', description: 'Previous release version')
+        choice(name: 'ENVIRONMENT', choices: ['production', 'staging'], description: 'Deployment environment')
+    }
+
+    environment {
+        DEPLOYMENT_COMPLETED_AT = ""
+    }
+
+    stages {
+        stage('Deploy') {
+            steps {
+                echo "Deploying ${params.SERVICE_NAME} ${params.RELEASE_VERSION} to ${params.ENVIRONMENT}"
+                // Replace with the real static application deployment command.
+                sh 'echo "Replace this command with the application deployment step"'
+            }
+        }
+
+        stage('Capture Deployment Details') {
+            steps {
+                script {
+                    env.DEPLOYMENT_COMPLETED_AT = sh(
+                        script: 'date -u +%Y-%m-%dT%H:%M:%SZ',
+                        returnStdout: true
+                    ).trim()
+                    env.DEPLOYMENT_ID = "${params.SERVICE_NAME}-${params.RELEASE_VERSION}-${env.BUILD_NUMBER}"
+                    echo "Deployment ID: ${env.DEPLOYMENT_ID}"
+                    echo "Deployment completed: ${env.DEPLOYMENT_COMPLETED_AT}"
+                }
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                script {
+                    try {
+                        withEnv(["DEPLOYMENT_ID=${env.DEPLOYMENT_ID}", "DEPLOYMENT_COMPLETED_AT=${env.DEPLOYMENT_COMPLETED_AT}", "CURRENT_VERSION=${params.RELEASE_VERSION}", "PREVIOUS_VERSION=${params.PREVIOUS_RELEASE_VERSION}", "SMOKE_ONLY=1"]) {
+                            sh 'npm run analyze'
+                        }
+                        env.SMOKE_STATUS = 'EVIDENCE_GENERATED'
+                    } catch (Exception error) {
+                        env.SMOKE_STATUS = 'FAIL'
+                        echo "Smoke test stage failed: ${error.message}"
+                        error("Post-deployment smoke tests failed")
+                    }
+                }
+            }
+        }
+
+        stage('Agent Analysis') {
+            steps {
+                script {
+                    sh """
+                        claude --print "/analyze-deployment ${env.DEPLOYMENT_ID}" \
+                          --permission-mode acceptEdits \
+                          --output-format text
+                    """
+                }
+            }
+        }
+
+        stage('Publish Report') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'reports/**/smoke-results.json,reports/**/evidence.json,reports/**/08-report.md',
+                    fingerprint: true,
+                    allowEmptyArchive: true
+                )
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Deployment smoke tests and agent analysis completed.'
+        }
+        failure {
+            echo 'Deployment or analysis failed. Review Jenkins console and reports artifacts.'
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "provider": "local",
+  "application": {
+    "service": "checkout-api",
+    "environment": "production"
+  },
+  "local": {
+    "log_file": "logs/application.jsonl"
+  },
+  "azure": {
+    "enabled": false,
+    "workspace_id": "<AZURE_LOG_ANALYTICS_WORKSPACE_ID>",
+    "tenant_id_env": "AZURE_TENANT_ID",
+    "client_id_env": "AZURE_CLIENT_ID",
+    "client_secret_env": "AZURE_CLIENT_SECRET",
+    "application_table": "AppTraces",
+    "container_table": "ContainerLogV2",
+    "service_field": "AppRoleName",
+    "timestamp_field": "TimeGenerated",
+    "message_field": "Message"
+  },
+  "analysis": {
+    "baseline_minutes_before_deployment": 30,
+    "observation_minutes_after_deployment": 30
+  },
+  "reporting": {
+    "output_directory": "reports"
+  }
+}

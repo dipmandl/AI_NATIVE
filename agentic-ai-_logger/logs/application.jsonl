@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-08T13:35:00Z","severity":"INFO","service":"checkout-api","environment":"production","message":"Checkout request completed","host":"pod-1"}
+{"timestamp":"2026-12-08T13:45:00Z","severity":"WARN","service":"checkout-api","environment":"production","message":"Retrying payment gateway connection","host":"pod-1"}
+{"timestamp":"2026-12-08T14:08:00Z","severity":"ERROR","service":"checkout-api","environment":"production","message":"TimeoutException contacting database","exception":"TimeoutException","host":"pod-1"}
+{"timestamp":"2026-12-08T14:12:00Z","severity":"ERROR","service":"checkout-api","environment":"production","message":"DatabaseUnavailable: connection pool exhausted","exception":"DatabaseUnavailable","host":"pod-2"}
+{"timestamp":"2026-12-08T14:18:00Z","severity":"ERROR","service":"checkout-api","environment":"production","message":"TimeoutException contacting database","exception":"TimeoutException","host":"pod-2"}
+{"timestamp":"2026-12-08T14:25:00Z","severity":"INFO","service":"checkout-api","environment":"production","message":"Checkout request completed","host":"pod-1"}
