@@ -1,91 +1,72 @@
 # Remediation Plan — dashboard-20261209
 
-**Triggered by**: Anomaly confirmed (smoke FAIL, pre-existing 503 errors)
+## Context
+
+The smoke FAIL is caused by intentional 503 stub endpoints in `server.py`. No production defect was introduced by v1.1.0. Remediation options address the conflict between the stub design and the smoke test suite.
 
 ---
 
-## Actions
+## Immediate Action (Containment)
 
-### Immediate — Acknowledge non-regressive FAIL
+**Accept the current smoke FAIL as expected** until one of the permanent fixes below is applied.
 
-| Item | Detail |
-|---|---|
-| Action | Mark the deployment smoke result as a **known pre-existing failure** |
-| Owner | Release team / QA lead |
-| Effort | < 1 hour |
-| Risk | Low |
-
-The FAIL on "No browser console or unexpected network errors" predates v1.1.0 and was present in
-all three pre-deployment smoke runs on 2026-12-09. The v1.1.0 deployment did not worsen it.
-Document this as a known issue to unblock the release decision.
-
-**Validation**: Compare smoke run logs from v1.0.0 baseline to confirm the same test failed
-pre-deployment.
+- Document in the deployment record that the FAIL is caused by known demo stubs, not by a release regression.
+- Do not roll back v1.1.0 — the error pattern is identical to v1.0.0.
+- No end-user impact for read and create flows; edit and delete flows were unavailable in v1.0.0 as well.
 
 ---
 
-### Short-term — Fix the smoke test assertion conflict (RC-1)
+## Permanent Fix Options
 
-| Item | Detail |
-|---|---|
-| Action | Add an expected-error allow-list or suppress console errors that originate from the designated "Edit API failure" and "Delete API failure" test steps |
-| Owner | QA / Test engineer |
-| Effort | 2–4 hours |
-| Priority | High |
+### Option A — Remove the demo stubs (recommended if the demo goal is met)
 
-**Approach options** (choose one):
+**What:** Delete the hardcoded 503 block in `server.py` (lines 63–87) and the corresponding stub call in `script.js` (lines 90–101).
 
-1. **Allow-list by URL pattern**: Configure the console-error assertion to ignore errors matching
-   `/api/release/edit` and `/api/release/delete`.
-2. **Clear console between steps**: Clear `window.__consoleErrors` (or the equivalent collector)
-   after the edit/delete failure-detection tests complete, before the cleanliness assertion runs.
-3. **Separate concerns**: Split "No unexpected errors" into two assertions — one that runs before
-   the deliberate failure tests, one that checks only after the create/validation paths.
+**Effect:**
+- `/api/release/edit` and `/api/release/delete` will route to the filesystem like other static GET paths, returning 404 (file not found). The edit and delete flows will need real backend implementations to function.
+- Smoke test 7 will pass because no 503 console errors will be emitted.
+- Tests 5 and 6 ("Edit/Delete API failure is detected") will also need to be updated or replaced with tests that use a controlled mock rather than live server stubs.
 
-**Validation**: Re-run the full smoke suite; all 7 tests should PASS.
+**Risk:** Low — no production data is affected; localStorage remains intact.
 
 ---
 
-### Medium-term — Clarify 503 endpoint intent and add documentation (RC-2)
+### Option B — Update smoke test 7 to whitelist known intentional errors
 
-| Item | Detail |
-|---|---|
-| Action | Confirm whether `/api/release/edit` and `/api/release/delete` are intentional stubs or real integration endpoints that happen to be unavailable |
-| Owner | Backend engineer / service owner |
-| Effort | 2–4 hours investigation + documentation |
-| Priority | Medium |
+**What:** Modify the "No browser console or unexpected network errors" smoke test to exclude 503 responses from `/api/release/edit` and `/api/release/delete`.
 
-**If intentional stubs**: Add a code comment and a README note explaining that these endpoints
-intentionally return 503 to exercise UI error handling, so future engineers do not misinterpret
-them as production incidents.
+**Effect:**
+- Smoke suite passes while stubs remain in place.
+- Tests 5 and 6 continue to work as designed.
+- The stub intent is preserved for demonstration purposes.
 
-**If real unavailability**: Identify the missing dependency (storage layer, backing API), provision
-it in the local environment, and implement the edit and delete operations.
-
-**Validation**: Confirm server log no longer shows `ServiceUnavailableException` or
-`DeleteOperationUnavailableException` on happy-path operations.
+**Risk:** Low — the allowlist is narrow and explicitly scoped to the two known stub URLs. Must ensure the allowlist does not suppress genuine unexpected errors from these paths in future versions.
 
 ---
 
-### Long-term — Obtain and attach release manifests to evidence packages (RC-3)
+### Option C — Move stubs to a test-only configuration flag
 
-| Item | Detail |
-|---|---|
-| Action | Update the Jenkins pipeline to write a `release-manifest.json` (git diff summary, changelog entries, or PR list) alongside evidence.json |
-| Owner | DevOps / Platform engineering |
-| Effort | 1–2 days |
-| Priority | Low |
+**What:** Gate the 503 stubs behind an environment variable (e.g., `DEMO_STUBS=true`) so they activate only in demo/test runs and are absent in clean production deployments.
 
-Without a manifest, change-impact analysis can only use log-observable differences and must
-rely on assumptions. This gap increases the risk of missing silent behavioral regressions.
+**Effect:**
+- Production deployments without the flag behave correctly.
+- Demo/pipeline-exercise runs can still activate the stubs intentionally.
+- Smoke suite can run without the flag and pass test 7.
+
+**Risk:** Low. Requires a one-line change to `server.py` and updating the smoke test runner invocation.
 
 ---
 
-## Rollback Decision
+## Validation Steps (apply after any option above)
 
-**Rollback is NOT recommended** for this deployment.
+1. Run the full smoke suite and confirm all 7 tests pass.
+2. Confirm `/api/release/edit` and `/api/release/delete` behave as expected in the chosen state (stubbed or real).
+3. Confirm browser console shows no unexpected errors during a full create/edit/delete flow.
+4. Re-run a deployment and verify the pipeline produces a PASS result in `04-smoke-test-results.md`.
 
-- The smoke FAIL is pre-existing and not caused by v1.1.0.
-- All functional tests (dashboard load, form visibility, validation, create, error detection) pass.
-- Server health metrics show no memory or CPU pressure.
-- Rolling back to v1.0.0 would not resolve the console-error FAIL.
+---
+
+## Long-Term Prevention
+
+- Add a code comment and README note explaining the stub pattern and its conditions for removal, so future contributors do not inadvertently reintroduce or perpetuate it.
+- Consider making test 7's console-error assertion configurable per environment to handle cases where known errors are part of the test contract.

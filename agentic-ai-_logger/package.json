@@ -6,6 +6,7 @@
     "serve": "python server.py",
     "test": "node scripts/run-deployment-analysis.js",
     "analyze": "node scripts/run-deployment-analysis.js",
+    "report:html": "node scripts/markdown-to-html.js",
     "pipeline:local": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",
     "pipeline:azure": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",
     "pipeline:aws": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",

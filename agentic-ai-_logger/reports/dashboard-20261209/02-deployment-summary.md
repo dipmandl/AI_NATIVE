@@ -1,53 +1,40 @@
 # Deployment Summary — dashboard-20261209
 
-## Deployment Metadata
+## Metadata
 
-| Field | Value |
-|---|---|
-| Deployment ID | dashboard-20261209 |
-| Service | product-release-dashboard |
-| Environment | production |
-| Previous version | v1.0.0 |
-| Current version | v1.1.0 |
-| Deployment completed at | **2026-12-09T11:51:07Z** |
-| Smoke test completed at | 2026-12-09T11:51:07Z |
-| Smoke test outcome | **FAIL** |
+| Field               | Value                              |
+|---------------------|------------------------------------|
+| Deployment ID       | dashboard-20261209                 |
+| Service             | product-release-dashboard          |
+| Previous version    | v1.0.0                             |
+| Current version     | v1.1.0                             |
+| Environment         | production                         |
+| Deployment completed| **2026-12-10T09:08:37Z** (UTC)     |
+| Smoke test status   | **FAIL**                           |
 
 ## Server Health (host evidence only — production metrics not connected)
 
-| Metric | Value |
-|---|---|
-| Base URL | http://127.0.0.1:4173 |
-| Server responsive | Yes |
-| Platform | win32 |
-| CPU count | 20 |
-| Load average (1/5/15 min) | 0 / 0 / 0 |
-| Free memory | ~10.8 GB |
-| Total memory | ~31.7 GB |
+| Metric              | Value                               |
+|---------------------|-------------------------------------|
+| Base URL            | http://127.0.0.1:4173               |
+| Responsive          | Yes                                 |
+| Host platform       | win32                               |
+| CPU count           | 20                                  |
+| Load average        | 0 / 0 / 0                           |
+| Free memory         | 11.93 GB / 31.68 GB total           |
 
-> **Assumption (confidence: high)**: Load averages are sourced from the host at time of evidence
-> collection. Zero load values are consistent with a Windows host (Windows does not populate POSIX
-> load average); they do not indicate system stress.
+The server responded to HTTP requests and served static assets successfully at deployment time. CPU and memory metrics indicate no resource pressure.
 
-## Log-observed Deployment Start
+## Deployment Timeline (from application.jsonl)
 
-The application log records the final pre-smoke server start at:
+| Timestamp (UTC)             | Event                                         |
+|-----------------------------|-----------------------------------------------|
+| 2026-12-10T09:08:37.805Z    | Server started at http://127.0.0.1:4173       |
+| 2026-12-10T09:08:37.941Z    | GET / → 200                                   |
+| 2026-12-10T09:08:38.339Z    | GET /script.js → 200                          |
+| 2026-12-10T09:08:38.471Z    | WARN: validation_error — team name required   |
+| 2026-12-10T09:08:38.735Z    | INFO: Release note created (Smoke API v9.9.1) |
+| 2026-12-10T09:08:39.185Z    | ERROR: /api/release/edit → 503                |
+| 2026-12-10T09:08:39.262Z    | ERROR: /api/release/delete → 503              |
 
-```
-2026-12-09T11:51:07.586473Z  INFO  server  Local dashboard server started  baseUrl=http://127.0.0.1:4173
-```
-
-This timestamp matches the `deploymentCompletedAt` field in evidence.json, confirming the server
-restarted as part of the v1.1.0 deployment.
-
-## HTTP Asset Delivery at Deployment Time
-
-| Timestamp (UTC) | Method | Resource | Status |
-|---|---|---|---|
-| 2026-12-09T11:51:07.805Z | GET | / | 200 |
-| 2026-12-09T11:51:08.014Z | GET | / | 200 |
-| 2026-12-09T11:51:08.025Z | GET | /script.js | 200 |
-
-> `styles.css` was not fetched during the deployment-time smoke run; this is consistent with
-> browser caching (304 Not Modified) from earlier runs at 10:46 and 11:16. The asset itself was
-> confirmed served with 200 in those prior runs.
+The smoke test runner exercised the full create/edit/delete flow immediately after server start. Static asset serving (HTML, JS) was healthy. The two 503 errors are the direct cause of the smoke test failure.

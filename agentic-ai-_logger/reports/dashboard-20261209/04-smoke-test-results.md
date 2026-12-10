@@ -2,52 +2,49 @@
 
 ## Summary
 
-| Field | Value |
-|---|---|
-| Status | **FAIL** |
-| Tests passed | 6 of 7 |
-| Tests failed | 1 of 7 |
-| Completed at | 2026-12-09T11:51:07Z |
-| Environment | local |
+| Field              | Value                                 |
+|--------------------|---------------------------------------|
+| Deployment ID      | dashboard-20261209                    |
+| Completed at       | 2026-12-10T09:08:37Z                  |
+| Environment        | local                                 |
+| Overall status     | **FAIL**                              |
+| Tests passed       | 6 / 7                                 |
+| Tests failed       | 1 / 7                                 |
+
+---
 
 ## Individual Test Results
 
-| Test | Status | Notes |
-|---|---|---|
-| Dashboard loads | PASS | |
-| Release form is visible | PASS | |
-| Team name is required | PASS | Validation fires correctly |
-| Release note can be created | PASS | POST /api/logs 202 confirmed in log |
-| Edit API failure is detected | PASS | App handles 503 from /api/release/edit |
-| Delete API failure is detected | PASS | App handles 503 from /api/release/delete |
-| **No browser console or unexpected network errors** | **FAIL** | 2 × 503 responses logged to browser console |
+| # | Test Name                                       | Status | Notes                                      |
+|---|-------------------------------------------------|--------|--------------------------------------------|
+| 1 | Dashboard loads                                 | PASS   |                                            |
+| 2 | Release form is visible                         | PASS   |                                            |
+| 3 | Team name is required                           | PASS   | Validation error correctly fired and logged |
+| 4 | Release note can be created                     | PASS   | "Smoke API v9.9.1" created successfully    |
+| 5 | Edit API failure is detected                    | PASS   | App correctly detected and surfaced the 503 |
+| 6 | Delete API failure is detected                  | PASS   | App correctly detected and surfaced the 503 |
+| 7 | No browser console or unexpected network errors | **FAIL** | 2× 503 errors emitted to browser console  |
 
-## Failed Test Detail
+---
 
-**Test**: No browser console or unexpected network errors
+## Failing Test Detail
 
-**Error message**:
+**Test:** No browser console or unexpected network errors
+
+**Error:**
 ```
-Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable)
-              | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
-```
-
-**Browser evidence**:
-```json
-"consoleErrors": [
-  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
-  "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
-]
+Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | Failed to load resource: the server responded with a status of 503 (Service Unavailable)
 ```
 
-The two console errors map directly to the HTTP 503 responses observed in the application log at:
-- `2026-12-09T11:51:08.847Z` — `/api/release/edit` → 503 ServiceUnavailableException
-- `2026-12-09T11:51:08.916Z` — `/api/release/delete` → 503 DeleteOperationUnavailableException
+**Browser evidence:**
+- `consoleErrors`: 2 entries — "Failed to load resource: the server responded with a status of 503"
+- `pageErrors`: none
+- `failedRequests`: none recorded in structured evidence (errors surfaced via console, not network failure handler)
 
-## Observation
+---
 
-The failing test (`No browser console or unexpected network errors`) conflicts with the two passing
-tests (`Edit API failure is detected`, `Delete API failure is detected`). The application correctly
-catches and surfaces the 503 responses in the UI (confirmed by the passing tests), but browsers
-still write a console error entry for every failed network resource fetch regardless of application-
-level error handling. The smoke framework treats any console error as a test failure.
+## Interpretation
+
+Tests 5 and 6 confirm the application **correctly handles** the 503 responses from `/api/release/edit` and `/api/release/delete` — the UI shows error messages and logs the failures as expected. The contradiction is that the smoke suite also includes a strict "no console errors" assertion (test 7) which flags the same 503 responses that tests 5–6 were designed to exercise.
+
+The overall FAIL is caused by a **test suite conflict**: the controlled 503 stubs required by tests 5–6 produce console errors that violate test 7's constraint.

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deployment Analysis Report — dashboard-20261209</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#5d6678; --line:#dfe4ec; --navy:#172b4d; --blue:#2d67c9; --paper:#ffffff; --wash:#f4f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--wash); color:var(--ink); font-family:Segoe UI,Arial,sans-serif; line-height:1.55; }
+    main { max-width:1120px; margin:32px auto; padding:40px 48px; background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 28px rgba(23,43,77,.08); }
+    h1 { color:var(--navy); border-bottom:3px solid var(--blue); padding-bottom:12px; margin-top:0; }
+    h2 { color:var(--navy); margin-top:32px; border-bottom:1px solid var(--line); padding-bottom:8px; }
+    h3 { color:#293b63; }
+    p { margin:10px 0; }
+    strong { color:#111827; }
+    a { color:var(--blue); }
+    code { background:#edf1f7; border-radius:4px; padding:2px 5px; font-family:Consolas,monospace; }
+    hr { border:0; border-top:1px solid var(--line); margin:24px 0; }
+    blockquote { border-left:4px solid var(--blue); margin:16px 0; padding:8px 16px; background:#f7f9fc; }
+    .table-wrap { overflow-x:auto; margin:14px 0; }
+    table { width:100%; border-collapse:collapse; font-size:15px; }
+    th { background:var(--navy); color:white; text-align:left; }
+    th, td { border:1px solid var(--line); padding:9px 11px; vertical-align:top; }
+    tbody tr:nth-child(even) { background:#f8fafc; }
+    ul, ol { padding-left:24px; }
+    @media (max-width:700px) { main { margin:0; padding:24px 18px; border-radius:0; } table { font-size:13px; } }
+    @media print { body { background:white; } main { max-width:none; margin:0; padding:20px; border:0; box-shadow:none; } }
+  </style>
+</head>
+<body>
+<main>
+<h1>Deployment Analysis Report — dashboard-20261209</h1>
+<p><strong>Generated:</strong> 2026-12-10 (UTC) <strong>Pipeline mode:</strong> analyze-deployment <strong>Report status:</strong> Complete</p>
+<hr>
+<h2>Executive Summary</h2>
+<p>Deployment <code>dashboard-20261209</code> promoted <code>product-release-dashboard</code> from <strong>v1.0.0 to v1.1.0</strong> and completed at <strong>2026-12-10T09:08:37Z</strong>. The smoke suite returned <strong>FAIL</strong> (1 of 7 tests failed). Root cause analysis confirms the failure is caused by <strong>intentional 503 stub endpoints</strong> (<code>/api/release/edit</code>, <code>/api/release/delete</code>) hardcoded in <code>server.py</code>. These stubs are present in both v1.0.0 (baseline) and v1.1.0 (post-deployment) and are not a regression. No production defect was introduced by this release.</p>
+<p><strong>Recommendation: do not roll back. Apply Option A, B, or C from the remediation plan to resolve the smoke test conflict.</strong></p>
+<hr>
+<h2>Deployment Facts</h2>
+<div class="table-wrap"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Deployment ID</td><td>dashboard-20261209</td></tr><tr><td>Service</td><td>product-release-dashboard</td></tr><tr><td>Previous version</td><td>v1.0.0</td></tr><tr><td>Current version</td><td>v1.1.0</td></tr><tr><td>Completed at (UTC)</td><td>2026-12-10T09:08:37Z</td></tr><tr><td>Environment</td><td>production</td></tr><tr><td>Server base URL</td><td>http://127.0.0.1:4173</td></tr><tr><td>Server responsive</td><td>Yes</td></tr><tr><td>Smoke status</td><td><strong>FAIL</strong></td></tr></tbody></table></div>
+<hr>
+<h2>Smoke Test Results (Observations)</h2>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>1</td><td>Dashboard loads</td><td>PASS</td></tr><tr><td>2</td><td>Release form is visible</td><td>PASS</td></tr><tr><td>3</td><td>Team name is required</td><td>PASS</td></tr><tr><td>4</td><td>Release note can be created</td><td>PASS</td></tr><tr><td>5</td><td>Edit API failure is detected</td><td>PASS</td></tr><tr><td>6</td><td>Delete API failure is detected</td><td>PASS</td></tr><tr><td>7</td><td>No browser console or unexpected network errors</td><td><strong>FAIL</strong></td></tr></tbody></table></div>
+<p>Failing test detail: browser console received 2× <code>Failed to load resource: 503 (Service Unavailable)</code> — both from the stub endpoints called during tests 5 and 6.</p>
+<hr>
+<h2>Log Anomaly (Observations)</h2>
+<p>Post-deployment logs show HTTP 503 on <code>/api/release/edit</code> and <code>/api/release/delete</code> at 2026-12-10T09:08:39Z. The identical pattern exists in every baseline session observed (2026-12-08T10:58, 2026-12-09T10:46, 2026-12-09T11:16, 2026-12-09T11:51). No new error types were introduced by v1.1.0.</p>
+<hr>
+<h2>Change Impact (Observations)</h2>
+<p><code>server.py</code> lines 63–87 unconditionally return HTTP 503 for the two routes. <code>script.js</code> line 89 carries the comment <em>&quot;Demo-only failure: exercise the agent pipeline with an API error.&quot;</em> The stubs affect edit and delete operations only; create, read, validation, export, and import paths are unaffected.</p>
+<hr>
+<h2>Root Cause (Interpretation — confidence: HIGH)</h2>
+<p>The smoke FAIL is caused by hardcoded 503 stub endpoints in <code>server.py</code>. The stubs are <strong>intentional</strong> and <strong>pre-existing</strong> (present before v1.1.0). The smoke suite contains a logical conflict: tests 5–6 require the 503 responses to verify error handling, while test 7 requires zero console errors — both conditions cannot be true simultaneously while the stubs are active.</p>
+<p>This is not a regression from v1.1.0.</p>
+<hr>
+<h2>Remediation (Recommendations)</h2>
+<p>Three options are available (see <code>07-remediation-plan.md</code> for full detail):</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Description</th><th>Effort</th></tr></thead><tbody><tr><td>A</td><td>Remove the demo stubs from <code>server.py</code> and <code>script.js</code></td><td>Low</td></tr><tr><td>B</td><td>Update smoke test 7 to whitelist the two known stub URLs</td><td>Low</td></tr><tr><td>C</td><td>Gate stubs behind an env var (<code>DEMO_STUBS=true</code>)</td><td>Low</td></tr></tbody></table></div>
+<p><strong>Preferred:</strong> Option A if the demo goal has been fulfilled; Option C if stubs are still needed for future pipeline exercises.</p>
+<p>Validation after any option: re-run the full smoke suite and confirm all 7 tests pass.</p>
+<hr>
+<h2>Assumptions</h2>
+<ul><li>No production metrics backend is connected; server health data reflects local host metrics only.</li><li>Previous version (v1.0.0) behavior is inferred from baseline log sessions; no explicit v1.0.0 source snapshot was supplied.</li><li>Smoke tests are deterministic (same inputs each run); the FAIL is reproducible.</li></ul>
+<hr>
+<h2>Artefact Index</h2>
+<div class="table-wrap"><table><thead><tr><th>File</th><th>Contents</th></tr></thead><tbody><tr><td>01-investigation-status.md</td><td>Pipeline routing decision and status</td></tr><tr><td>02-deployment-summary.md</td><td>Deployment metadata and timeline</td></tr><tr><td>03-error-analysis.md</td><td>Error inventory and baseline comparison</td></tr><tr><td>04-smoke-test-results.md</td><td>Per-test pass/fail detail</td></tr><tr><td>05-change-impact.md</td><td>Source code change assessment</td></tr><tr><td>06-root-cause-analysis.md</td><td>Correlated root cause with confidence</td></tr><tr><td>07-remediation-plan.md</td><td>Containment and permanent fix options</td></tr><tr><td>08-report.md</td><td>This document</td></tr></tbody></table></div>
+<h2>Pipeline Run</h2>
+<ul><li>Mode: agents</li><li>Duration: 131.0s</li><li>Agent turns: 16</li><li>Tokens: input 9, cache write 108269, cache read 279547, output 10806 (total input 387825, cache hit rate 72.1%)</li></ul>
+<div class="table-wrap"><table><thead><tr><th>Agent</th><th>Requests</th><th>Input</th><th>Cache write</th><th>Cache read</th><th>Output</th><th>Cache hit</th></tr></thead><tbody><tr><td>sdk</td><td>8</td><td>9</td><td>108269</td><td>279547</td><td>10806</td><td>72.1%</td></tr></tbody></table></div>
+<ul><li>Per-agent totals vs CLI totals: match</li></ul>
+<ul><li>Cost (USD): 0.8955951</li><li>Agents invoked: none recorded</li><li>Skills invoked: none recorded</li><li>Writes outside reports/dashboard-20261209/: none</li></ul>
+</main>
+</body>
+</html>

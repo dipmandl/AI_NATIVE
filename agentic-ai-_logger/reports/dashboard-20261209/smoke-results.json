@@ -1,6 +1,6 @@
 {
   "deploymentId": "dashboard-20261209",
-  "completedAt": "2026-12-09T11:51:07Z",
+  "completedAt": "2026-12-10T09:08:37Z",
   "service": "product-release-dashboard",
   "environment": "local",
   "status": "FAIL",

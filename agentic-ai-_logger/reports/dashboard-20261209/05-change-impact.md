@@ -1,56 +1,58 @@
 # Change Impact — dashboard-20261209
 
-## Version Transition
+## Release: v1.0.0 → v1.1.0
 
-| Field | Value |
-|---|---|
-| Previous version | v1.0.0 |
-| Current version | v1.1.0 |
-| Release manifest supplied | **No** |
-
-> **Limitation**: No release manifest, diff, or changelog was provided in the evidence package.
-> Change impact is limited to differences observable in logs and smoke test behavior between
-> the baseline (2026-12-08) and post-deployment (2026-12-09) windows. Confidence is **medium**
-> at best for any absence-of-change claim.
+No explicit changelog was supplied in the evidence package. The analysis is based on the current source code and log history.
 
 ---
 
-## Log-observable Changes Between Versions
+## Key Finding: Intentional 503 Stub Endpoints
 
-| Observable | v1.0.0 baseline | v1.1.0 post-deploy | Assessment |
-|---|---|---|---|
-| Dashboard renders (HTTP 200 on /) | Yes | Yes | No regression |
-| Styles and scripts served | Yes | Yes | No regression |
-| POST /api/logs endpoint responds 202 | Yes | Yes | No regression |
-| Validation: teamName required fires | Yes | Yes | No regression |
-| Release note create (Smoke API v9.9.1) | Yes | Yes | No regression |
-| /api/release/edit response | 404 (early) / 503 (late) | 503 | Stabilised; not new |
-| /api/release/delete response | 503 | 503 | No change |
-| Smoke test score | Not recorded in baseline | 6/7 PASS | — |
-| Server start port | 8080 (early runs) / 4173 (later) | 4173 (all runs) | Stabilised to 4173 |
+### server.py — lines 63–87
 
-**Notable**: In the baseline, the server started on **port 8080** in several runs and **port 4173**
-in others. All post-deployment runs use port 4173 exclusively. This may reflect a configuration
-change between versions, but cannot be confirmed without a manifest.
+The `do_GET` handler in `server.py` unconditionally returns HTTP 503 for two routes:
 
----
+| Endpoint             | Status | Exception logged                     |
+|----------------------|--------|--------------------------------------|
+| `/api/release/edit`  | 503    | `ServiceUnavailableException`        |
+| `/api/release/delete`| 503    | `DeleteOperationUnavailableException`|
 
-## Inferred Risk Surface
+This is **hardcoded** — there is no feature flag, configuration toggle, or conditional logic. Every request to these endpoints returns 503 regardless of version or environment.
 
-Without a manifest, the following are **assumptions** about v1.1.0:
+### script.js — line 89 (comment)
 
-| Risk area | Assumption | Confidence |
-|---|---|---|
-| Core dashboard read path | Unchanged (logs show identical behavior) | Medium |
-| Release-note creation | Unchanged (smoke passes, logs confirm) | Medium |
-| Edit/delete API backend | Unchanged (503 pre-dates deployment) | Medium |
-| Smoke test suite | Unchanged (same test names and count observed) | Medium |
-| Logging endpoint | Unchanged (POST /api/logs 202 unchanged) | Medium |
+```js
+// Demo-only failure: exercise the agent pipeline with an API error.
+const editResponse = await fetch("/api/release/edit").catch(() => null);
+```
+
+The client explicitly calls the stub endpoints and handles the failure path, confirming the 503 is intentional and load-bearing for the pipeline demonstration.
 
 ---
 
-## Recommendation
+## Pre-Deployment Baseline Verification
 
-Request the v1.0.0 → v1.1.0 release manifest or git diff to confirm scope. Without it, the absence
-of log-observable regressions does not rule out silent behavioral changes in paths not exercised by
-smoke tests (e.g., authentication, data persistence, rendering logic beyond the initial load).
+Identical 503 errors appear in log sessions from 2026-12-08 and 2026-12-09, **before** the v1.1.0 deployment at 2026-12-10T09:08:37Z. The stubs are not new in this release.
+
+---
+
+## Other Observed Changes
+
+| Component   | Observation                                                        |
+|-------------|--------------------------------------------------------------------|
+| server.py   | Port fallback logic (8080 → 8081 → 8090 → 4173 → 18080); smoke run used port 4173 |
+| script.js   | Delete flow calls `/api/release/delete` and handles 503 symmetrically with the edit stub |
+| Static assets| `styles.css` and `script.js` served successfully (HTTP 200)       |
+
+---
+
+## Impact Assessment
+
+| Area              | Impact    | Confidence | Notes                                              |
+|-------------------|-----------|------------|----------------------------------------------------|
+| Edit functionality| HIGH      | HIGH       | /api/release/edit always returns 503 — no edit can succeed |
+| Delete functionality| HIGH    | HIGH       | /api/release/delete always returns 503 — no delete can succeed |
+| Create functionality| NONE    | HIGH       | Create path does not call stub endpoints           |
+| Read / display    | NONE      | HIGH       | Static serving and localStorage reads unaffected   |
+| Validation        | NONE      | HIGH       | Team-name validation works correctly               |
+| Smoke suite       | FAIL      | HIGH       | Test 7 (no console errors) conflicts with tests 5–6 |

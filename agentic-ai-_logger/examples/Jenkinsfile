@@ -87,7 +87,7 @@ pipeline {
         stage('Publish Report') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'reports/**/smoke-results.json,reports/**/evidence.json,reports/**/0*.md,reports/**/run-metrics.json,reports/**/agent-events.jsonl,reports/**/eval-result.json',
+                    artifacts: 'reports/**/smoke-results.json,reports/**/evidence.json,reports/**/0*.md,reports/**/08-report.html,reports/**/run-metrics.json,reports/**/token-usage.jsonl,reports/**/agent-events.jsonl,reports/**/eval-result.json',
                     fingerprint: true,
                     allowEmptyArchive: true
                 )

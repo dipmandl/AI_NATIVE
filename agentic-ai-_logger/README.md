@@ -253,6 +253,7 @@ Hooks are code that Claude Code runs on events, so checks do not depend on the m
 | `06-root-cause-analysis.md` | RCA | anomaly only |
 | `07-remediation-plan.md` | Solution | anomaly only |
 | `08-report.md` | Report Agent | always |
+| `08-report.html` | `run-agents.js` and Stop hook | standalone browser-friendly copy of `08-report.md`, always |
 | `agent-events.jsonl` | hooks | pipeline runs |
 | `run-metrics.json` | `run-agents.js` | every run |
 | `eval-result.json` | validator | every validation |
@@ -322,6 +323,8 @@ Per run, in `reports/<id>/`:
 - Jenkins prints one line per run: `[run-metrics] mode=agents ok=true duration=...s turns=... cost=... agents=...`.
 
 Cost controls: `CLAUDE_MODEL` (for example a cheaper model), `CLAUDE_MAX_TURNS`, `CLAUDE_TIMEOUT_MS`.
+
+Per-agent token and cache tracking: `run-agents.js` starts the bundled `scripts/otel-receiver.js` (Node only, no install, localhost only) and enables Claude Code OpenTelemetry for the run. `run-metrics.json` gets `tokensByAgent`, `tokenTotals` and `tokenReconciliation`, and `08-report.md` gets a per-agent table. Only token counts, model and agent name are stored in `token-usage.jsonl`. Set `CLAUDE_TOKEN_TELEMETRY=0` to disable; it is skipped if `OTEL_EXPORTER_OTLP_ENDPOINT` is already set, and the run falls back to CLI totals if no events arrive. Needs a recent Claude Code version for `agent.name`.
 
 ---
 
@@ -557,7 +560,7 @@ For a real production service, use `azure` or `aws` so the agents read productio
 | Stop hook blocks: missing `08-report.md` | Report Agent did not finish. Re-run the agents on the same ID |
 | Stop hook or Evaluate: `0X-... is missing` | An agent skipped its artifact. Check `agent-events.jsonl` and the agent file for that step |
 | `06`/`07` exist for a healthy run, or are missing for a failure | Routing error. Check `01-investigation-status.md` for the decision |
-| `Jira API 400: target project doesn't exist` | Wrong project key, or the account cannot see the project (often caused by failed authentication) |
+| Jira `400: target project doesn't exist` | Wrong project key, or the account cannot see the project (often caused by failed authentication) |
 | Jira `401` | Wrong email or revoked token. Regenerate the token and update `.env` / the Jenkins credential |
 | Smoke stage cannot start the server on Linux | `PYTHON_EXECUTABLE` not set to `python3` |
 | Playwright cannot launch Chromium on the agent | Run `npx playwright install --with-deps chromium` |

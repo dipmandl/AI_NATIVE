@@ -1,0 +1,8 @@
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":15,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":2,"output":255,"cacheRead":0,"cacheCreation":27697}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":21,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":234,"cacheRead":27697,"cacheCreation":1306}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":25,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":196,"cacheRead":0,"cacheCreation":43912}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":31,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":232,"cacheRead":29003,"cacheCreation":16906}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":51,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":6046,"cacheRead":45909,"cacheCreation":7872}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":61,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":1963,"cacheRead":53781,"cacheCreation":6710}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":67,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":1507,"cacheRead":60491,"cacheCreation":2175}
+{"session":"b35ce77d-8625-493d-ae63-20afa13e820f","seq":73,"requestId":null,"agent":"sdk","model":"claude-sonnet-4-6","input":1,"output":373,"cacheRead":62666,"cacheCreation":1691}

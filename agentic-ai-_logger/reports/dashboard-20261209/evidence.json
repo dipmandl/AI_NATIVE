@@ -1,14 +1,14 @@
 {
   "mode": "analyze-deployment",
   "deploymentId": "dashboard-20261209",
-  "deploymentCompletedAt": "2026-12-09T11:51:07Z",
+  "deploymentCompletedAt": "2026-12-10T09:08:37Z",
   "service": "product-release-dashboard",
   "environment": "production",
   "currentVersion": "v1.1.0",
   "previousVersion": "v1.0.0",
   "smokeTests": {
     "deploymentId": "dashboard-20261209",
-    "completedAt": "2026-12-09T11:51:07Z",
+    "completedAt": "2026-12-10T09:08:37Z",
     "service": "product-release-dashboard",
     "environment": "local",
     "status": "FAIL",
@@ -67,14 +67,7 @@
       0,
       0
     ],
-    "freeMemoryBytes": 11635761152,
+    "freeMemoryBytes": 12804038656,
     "totalMemoryBytes": 34029125632
-  },
-  "jira": {
-    "issueKey": "CS-55",
-    "issueUrl": "https://mandlikdipak52.atlassian.net/browse/CS-55",
-    "status": "created",
-    "projectKey": "CS",
-    "deploymentId": "dashboard-20261209"
   }
 }

@@ -3,10 +3,12 @@
 // 1. Blocks completion when evidence exists without reports/<id>/08-report.md.
 // 2. Validates the current target with src/report_validator.py --strict and blocks on contract violations.
 // 3. Runs the idempotent Jira connector for the current target and logs the outcome to agent-events.jsonl.
+// 4. Generates 08-report.html as a standalone copy of the finalized Markdown report.
 // Current target = DEPLOYMENT_ID, else the most recently modified report directory (last 60 minutes).
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { convert: convertMarkdownReport } = require(path.resolve(__dirname, '..', '..', 'scripts', 'markdown-to-html'));
 
 const projectRoot = path.resolve(__dirname, '..', '..');
 const reportsDirectory = path.join(projectRoot, 'reports');
@@ -103,6 +105,16 @@ function main() {
   if (!target) return allow();
 
   const targetId = path.basename(target);
+  const markdownPath = path.join(target, '08-report.md');
+  const htmlPath = path.join(target, '08-report.html');
+  try {
+    convertMarkdownReport(markdownPath, htmlPath);
+    logEvent(target, { event: 'StopGate', check: 'html_report', status: 'GENERATED', file: 'reports/' + targetId + '/08-report.html' });
+  } catch (error) {
+    logEvent(target, { event: 'StopGate', check: 'html_report', status: 'FAILED', reason: error.message });
+    return block(`HTML report generation failed for reports/${targetId}: ${error.message}`);
+  }
+
   const python = resolvePython();
   if (!python) {
     logEvent(target, { event: 'StopGate', status: 'SKIPPED', reason: 'python not found' });

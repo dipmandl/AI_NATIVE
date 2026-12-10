@@ -1,122 +1,121 @@
 # Deployment Analysis Report — dashboard-20261209
 
-**Generated**: 2026-12-09 (UTC)
-**Service**: product-release-dashboard
-**Version**: v1.0.0 → v1.1.0
-**Environment**: production
-**Overall outcome**: SMOKE FAIL — anomaly is pre-existing, deployment not regressive
+**Generated:** 2026-12-10 (UTC)
+**Pipeline mode:** analyze-deployment
+**Report status:** Complete
 
 ---
 
 ## Executive Summary
 
-The v1.1.0 deployment of `product-release-dashboard` completed at **2026-12-09T11:51:07Z**. The
-post-deployment smoke suite returned **FAIL** (6/7 tests passed). The failing test —
-"No browser console or unexpected network errors" — was triggered by HTTP 503 responses on
-`/api/release/edit` and `/api/release/delete`.
+Deployment `dashboard-20261209` promoted `product-release-dashboard` from **v1.0.0 to v1.1.0** and completed at **2026-12-10T09:08:37Z**. The smoke suite returned **FAIL** (1 of 7 tests failed). Root cause analysis confirms the failure is caused by **intentional 503 stub endpoints** (`/api/release/edit`, `/api/release/delete`) hardcoded in `server.py`. These stubs are present in both v1.0.0 (baseline) and v1.1.0 (post-deployment) and are not a regression. No production defect was introduced by this release.
 
-Investigation confirms the 503 errors are **pre-existing**: they appear in every smoke run
-observed in both the baseline (2026-12-08) and all three pre-deployment runs on 2026-12-09.
-The v1.1.0 deployment did not introduce or worsen the condition. All functional smoke tests
-(dashboard load, form visibility, validation, create, and the deliberate edit/delete failure
-detection tests) **passed**.
-
-**Rollback is not recommended.** The root cause is a test-suite design conflict, not a
-production regression.
+**Recommendation: do not roll back. Apply Option A, B, or C from the remediation plan to resolve the smoke test conflict.**
 
 ---
 
-## Facts (directly observed in evidence)
+## Deployment Facts
 
-| # | Fact | Source |
-|---|---|---|
-| F1 | Deployment completed at 2026-12-09T11:51:07Z | evidence.json |
-| F2 | Smoke result: FAIL — 6/7 tests passed, 1 failed | smoke-results.json |
-| F3 | Failed test: "No browser console or unexpected network errors" | smoke-results.json |
-| F4 | Two console errors: HTTP 503 on /api/release/edit and /api/release/delete | smoke-results.json, browserEvidence |
-| F5 | Server logs confirm 503 on /api/release/edit at 11:51:08.847Z | logs/application.jsonl:142–143 |
-| F6 | Server logs confirm 503 on /api/release/delete at 11:51:08.916Z | logs/application.jsonl:146–147 |
-| F7 | Same 503 pattern observed in baseline at 2026-12-08T10:58:01Z | logs/application.jsonl:69–74 |
-| F8 | Same 503 pattern observed in pre-deployment runs at 10:46 and 11:16 on 2026-12-09 | logs/application.jsonl:91–98, 125–132 |
-| F9 | "Edit API failure is detected" smoke test: PASS | smoke-results.json |
-| F10 | "Delete API failure is detected" smoke test: PASS | smoke-results.json |
-| F11 | Dashboard HTTP 200, assets served, POST /api/logs 202: all healthy | logs/application.jsonl |
-| F12 | Host: responsive, ~10.8 GB free memory, load average 0 | evidence.json serverHealth |
+| Field               | Value                              |
+|---------------------|------------------------------------|
+| Deployment ID       | dashboard-20261209                 |
+| Service             | product-release-dashboard          |
+| Previous version    | v1.0.0                             |
+| Current version     | v1.1.0                             |
+| Completed at (UTC)  | 2026-12-10T09:08:37Z               |
+| Environment         | production                         |
+| Server base URL     | http://127.0.0.1:4173              |
+| Server responsive   | Yes                                |
+| Smoke status        | **FAIL**                           |
 
 ---
 
-## Interpretations
+## Smoke Test Results (Observations)
 
-| # | Interpretation | Confidence |
-|---|---|---|
-| I1 | The 503 errors predate v1.1.0 and were not introduced by this deployment | High |
-| I2 | The 503 responses are intentional test stubs to exercise UI error-handling paths | Medium |
-| I3 | The smoke test conflict (expected 503 → console error → assertion fail) is a test design gap | High |
-| I4 | The functional health of the application is not degraded in v1.1.0 relative to v1.0.0 | Medium |
+| # | Test                                            | Result   |
+|---|-------------------------------------------------|----------|
+| 1 | Dashboard loads                                 | PASS     |
+| 2 | Release form is visible                         | PASS     |
+| 3 | Team name is required                           | PASS     |
+| 4 | Release note can be created                     | PASS     |
+| 5 | Edit API failure is detected                    | PASS     |
+| 6 | Delete API failure is detected                  | PASS     |
+| 7 | No browser console or unexpected network errors | **FAIL** |
+
+Failing test detail: browser console received 2× `Failed to load resource: 503 (Service Unavailable)` — both from the stub endpoints called during tests 5 and 6.
+
+---
+
+## Log Anomaly (Observations)
+
+Post-deployment logs show HTTP 503 on `/api/release/edit` and `/api/release/delete` at 2026-12-10T09:08:39Z. The identical pattern exists in every baseline session observed (2026-12-08T10:58, 2026-12-09T10:46, 2026-12-09T11:16, 2026-12-09T11:51). No new error types were introduced by v1.1.0.
+
+---
+
+## Change Impact (Observations)
+
+`server.py` lines 63–87 unconditionally return HTTP 503 for the two routes. `script.js` line 89 carries the comment *"Demo-only failure: exercise the agent pipeline with an API error."* The stubs affect edit and delete operations only; create, read, validation, export, and import paths are unaffected.
+
+---
+
+## Root Cause (Interpretation — confidence: HIGH)
+
+The smoke FAIL is caused by hardcoded 503 stub endpoints in `server.py`. The stubs are **intentional** and **pre-existing** (present before v1.1.0). The smoke suite contains a logical conflict: tests 5–6 require the 503 responses to verify error handling, while test 7 requires zero console errors — both conditions cannot be true simultaneously while the stubs are active.
+
+This is not a regression from v1.1.0.
+
+---
+
+## Remediation (Recommendations)
+
+Three options are available (see `07-remediation-plan.md` for full detail):
+
+| Option | Description                                                | Effort |
+|--------|------------------------------------------------------------|--------|
+| A      | Remove the demo stubs from `server.py` and `script.js`    | Low    |
+| B      | Update smoke test 7 to whitelist the two known stub URLs  | Low    |
+| C      | Gate stubs behind an env var (`DEMO_STUBS=true`)          | Low    |
+
+**Preferred:** Option A if the demo goal has been fulfilled; Option C if stubs are still needed for future pipeline exercises.
+
+Validation after any option: re-run the full smoke suite and confirm all 7 tests pass.
 
 ---
 
 ## Assumptions
 
-| # | Assumption |
-|---|---|
-| AS1 | No release manifest was available; change impact is limited to log-observable differences |
-| AS2 | Server load averages of 0 reflect Windows host behaviour, not system distress |
-| AS3 | The `checkout-api` log entries present in application.jsonl are from an unrelated service and excluded |
+- No production metrics backend is connected; server health data reflects local host metrics only.
+- Previous version (v1.0.0) behavior is inferred from baseline log sessions; no explicit v1.0.0 source snapshot was supplied.
+- Smoke tests are deterministic (same inputs each run); the FAIL is reproducible.
 
 ---
 
-## Confidence Summary
+## Artefact Index
 
-| Finding | Confidence |
-|---|---|
-| 503 errors are pre-existing (not introduced by v1.1.0) | High |
-| Smoke FAIL caused by console-error assertion vs. expected 503 responses | High |
-| 503 responses are intentional test stubs | Medium |
-| No functional regression in v1.1.0 relative to v1.0.0 | Medium |
-| Change impact is complete (no manifest available) | Low |
-
----
-
-## Recommendations
-
-| Priority | Action | Owner |
-|---|---|---|
-| Immediate | Document the FAIL as pre-existing; do not block release on this basis | Release team |
-| High | Fix smoke test: suppress or allow-list expected 503 console errors from edit/delete failure tests | QA engineer |
-| Medium | Confirm whether /api/release/edit and /api/release/delete are intentional stubs or real integration gaps | Backend engineer |
-| Low | Add release manifest generation to the Jenkins pipeline for future deployments | DevOps |
-
----
-
-## Artifact Index
-
-| File | Description |
-|---|---|
-| 01-investigation-status.md | Pipeline routing and evidence availability |
-| 02-deployment-summary.md | Deployment metadata and server health |
-| 03-error-analysis.md | Baseline vs post-deployment log comparison and anomaly classification |
-| 04-smoke-test-results.md | Individual test results and failed test detail |
-| 05-change-impact.md | Log-observable change assessment (manifest not available) |
-| 06-root-cause-analysis.md | Root cause ranking and evidence correlation |
-| 07-remediation-plan.md | Immediate, short-term, and long-term remediation actions |
-| 08-report.md | This report |
-
----
-
-*Credentials and secret values are excluded from all artifacts. Timestamps are UTC throughout.*
+| File                          | Contents                               |
+|-------------------------------|----------------------------------------|
+| 01-investigation-status.md    | Pipeline routing decision and status   |
+| 02-deployment-summary.md      | Deployment metadata and timeline       |
+| 03-error-analysis.md          | Error inventory and baseline comparison|
+| 04-smoke-test-results.md      | Per-test pass/fail detail              |
+| 05-change-impact.md           | Source code change assessment          |
+| 06-root-cause-analysis.md     | Correlated root cause with confidence  |
+| 07-remediation-plan.md        | Containment and permanent fix options  |
+| 08-report.md                  | This document                          |
 
 ## Pipeline Run
 - Mode: agents
-- Duration: 151.0s
-- Agent turns: 17
-- Tokens: input 14, output 13196, cache read 469241
-- Cost (USD): 0.7598403000000001
+- Duration: 131.0s
+- Agent turns: 16
+- Tokens: input 9, cache write 108269, cache read 279547, output 10806 (total input 387825, cache hit rate 72.1%)
+
+| Agent | Requests | Input | Cache write | Cache read | Output | Cache hit |
+|---|---|---|---|---|---|---|
+| sdk | 8 | 9 | 108269 | 279547 | 10806 | 72.1% |
+
+- Per-agent totals vs CLI totals: match
+
+- Cost (USD): 0.8955951
 - Agents invoked: none recorded
 - Skills invoked: none recorded
 - Writes outside reports/dashboard-20261209/: none
-
-## Jira Integration
-
-- **Ticket:** [CS-55](https://mandlikdipak52.atlassian.net/browse/CS-55)
-- **Status:** Created or updated by the deployment pipeline

@@ -1,21 +1,21 @@
 {
   "deploymentId": "dashboard-20261209",
-  "finishedAt": "2026-12-09T11:53:42.986Z",
+  "finishedAt": "2026-12-10T09:10:55.553Z",
   "mode": "agents",
   "ok": true,
   "exitCode": 0,
   "error": null,
-  "durationMs": 151004,
-  "wallMs": 153964,
-  "numTurns": 17,
-  "costUsd": 0.7598403000000001,
+  "durationMs": 130996,
+  "wallMs": 134033,
+  "numTurns": 16,
+  "costUsd": 0.8955951,
   "usage": {
-    "input_tokens": 14,
-    "cache_creation_input_tokens": 70181,
-    "cache_read_input_tokens": 469241,
-    "output_tokens": 13196,
+    "input_tokens": 9,
+    "cache_creation_input_tokens": 108269,
+    "cache_read_input_tokens": 279547,
+    "output_tokens": 10806,
     "output_tokens_details": {
-      "thinking_tokens": 3350
+      "thinking_tokens": 2806
     },
     "server_tool_use": {
       "web_search_requests": 0,
@@ -23,7 +23,7 @@
     },
     "service_tier": "standard",
     "cache_creation": {
-      "ephemeral_1h_input_tokens": 70181,
+      "ephemeral_1h_input_tokens": 108269,
       "ephemeral_5m_input_tokens": 0
     },
     "inference_geo": "",
@@ -31,12 +31,37 @@
     "speed": "standard",
     "fallback_credit": null
   },
-  "sessionId": "4c1b5b5d-1970-4fee-87d4-f3f8a06f3fdd",
-  "model": "default",
+  "sessionId": "b35ce77d-8625-493d-ae63-20afa13e820f",
+  "model": "claude-sonnet-4-6",
+  "tokensByAgent": {
+    "sdk": {
+      "requests": 8,
+      "input": 9,
+      "output": 10806,
+      "cacheRead": 279547,
+      "cacheCreation": 108269
+    }
+  },
+  "tokenTotals": {
+    "requests": 8,
+    "input": 9,
+    "output": 10806,
+    "cacheRead": 279547,
+    "cacheCreation": 108269
+  },
+  "tokenReconciliation": {
+    "match": true,
+    "deltas": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheCreation": 0
+    }
+  },
   "telemetry": {
     "agents": {},
     "skills": {},
     "outsideReports": [],
-    "eventCount": 12
+    "eventCount": 11
   }
 }

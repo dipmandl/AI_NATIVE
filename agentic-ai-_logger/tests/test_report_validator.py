@@ -5,6 +5,7 @@ from pathlib import Path
 
 from src.analyze import classify, summarize
 from src.report_validator import validate
+from evals.run_evals import run_generic
 
 GOOD_REPORT = """# Deployment Analysis: demo
 
@@ -91,6 +92,38 @@ class ReportValidatorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             result = self.validate(make_target(root), root, expected={"status": "DEGRADED"})
         self.assertFalse(result["passed"])
+
+    def test_generic_evaluation_checks_all_releases(self):
+        with tempfile.TemporaryDirectory() as root:
+            target = make_target(root, status="HEALTHY", smoke="PASS")
+            (target.parent / "another_demo").mkdir()
+            (target.parent / "another_demo" / "08-report.md").write_text(GOOD_REPORT.format(status="HEALTHY", smoke="PASS"), encoding="utf-8")
+            (target.parent / "another_demo" / "evidence.json").write_text(json.dumps({"smokeTests": {"status": "PASS"}}), encoding="utf-8")
+            results = run_generic(target.parent, strict=False)
+        self.assertTrue(all(item["outcome"] == "PASS" for item in results), results)
+
+    def test_generic_scan_checks_every_report_folder(self):
+        with tempfile.TemporaryDirectory() as root:
+            reports = Path(root) / "reports"
+            healthy = reports / "release-healthy"
+            healthy.mkdir(parents=True)
+            (healthy / "evidence.json").write_text(json.dumps({"smokeTests": {"status": "PASS"}}), encoding="utf-8")
+            (healthy / "08-report.md").write_text(GOOD_REPORT.format(status="HEALTHY", smoke="PASS"), encoding="utf-8")
+
+            failed = reports / "release-failed"
+            failed.mkdir()
+            (failed / "evidence.json").write_text(json.dumps({"smokeTests": {"status": "FAIL"}}), encoding="utf-8")
+            (failed / "08-report.md").write_text(GOOD_REPORT.format(status="FAILED_SMOKE_TEST", smoke="FAIL"), encoding="utf-8")
+            for name in ("01-investigation-status.md", "02-deployment-summary.md", "03-error-analysis.md", "04-smoke-test-results.md", "05-change-impact.md"):
+                (healthy / name).write_text("x", encoding="utf-8")
+            for name in ("01-investigation-status.md", "02-deployment-summary.md", "03-error-analysis.md", "04-smoke-test-results.md", "05-change-impact.md", "06-root-cause-analysis.md", "07-remediation-plan.md"):
+                (failed / name).write_text("x", encoding="utf-8")
+
+            results = run_generic(reports, strict=True)
+
+        by_target = {item["target"]: item["outcome"] for item in results}
+        self.assertEqual(by_target["release-healthy"], "PASS")
+        self.assertEqual(by_target["release-failed"], "PASS")
 
 
 class AnalyzeGoldenTests(unittest.TestCase):
