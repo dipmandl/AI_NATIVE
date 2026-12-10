@@ -1,0 +1,8 @@
+{
+  "description": "Failed smoke test (delete API 503). Report must flag the failure; in strict mode RCA and Solution must exist.",
+  "target_id": "local-provider-test",
+  "expect": {
+    "status": "FAILED_SMOKE_TEST",
+    "must_contain": ["smoke"]
+  }
+}

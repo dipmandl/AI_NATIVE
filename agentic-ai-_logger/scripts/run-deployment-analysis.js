@@ -2,11 +2,19 @@ const { chromium } = require('@playwright/test');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { runAgents, writeMetrics } = require('./run-agents');
 
 const projectRoot = path.resolve(__dirname, '..');
 const dashboardDirectory = path.join(projectRoot, 'product_release_dashboard');
-const port = 4173;
-const baseUrl = `http://127.0.0.1:${port}`;
+const pipelineConfig = JSON.parse(fs.readFileSync(path.join(projectRoot, 'config', 'pipeline.json'), 'utf8'));
+const provider = process.env.LOG_PROVIDER || pipelineConfig.provider || 'local';
+const serviceName = process.env.SERVICE_NAME || pipelineConfig.application.service;
+const environmentName = process.env.ENVIRONMENT || pipelineConfig.application.environment;
+const port = Number(process.env.LOCAL_APP_PORT || 4173);
+const configuredUrl = process.env.APPLICATION_URL || pipelineConfig.application.baseUrl || '';
+const baseUrl = provider === 'local'
+  ? `http://127.0.0.1:${port}`
+  : configuredUrl;
 const deploymentId = process.env.DEPLOYMENT_ID || `dashboard-${Date.now()}`;
 const completedAt = process.env.DEPLOYMENT_COMPLETED_AT || new Date().toISOString();
 
@@ -28,9 +36,17 @@ function waitForServer(timeoutMs = 15000) {
 }
 
 async function run() {
-  const server = spawn('C:\\Program Files\\Python313\\python.exe', [
-    '-m', 'http.server', String(port), '--directory', dashboardDirectory
-  ], { cwd: projectRoot, stdio: 'ignore' });
+  let server = null;
+  if (provider === 'local') {
+    const pythonExecutable = process.env.PYTHON_EXECUTABLE || 'C:\\Program Files\\Python313\\python.exe';
+    server = spawn(pythonExecutable, ['server.py'], {
+      cwd: projectRoot,
+      env: { ...process.env, APP_HOST: '127.0.0.1', APP_PORT: String(port), APP_ENVIRONMENT: 'local' },
+      stdio: 'ignore'
+    });
+  } else if (!baseUrl) {
+    throw new Error(`APPLICATION_URL is required for provider '${provider}'.`);
+  }
 
   const browserEvents = [];
   const consoleErrors = [];
@@ -88,15 +104,34 @@ async function run() {
       await page.getByText('Automated smoke release').waitFor();
     });
 
-    await check('No browser console or network errors', async () => {
-      if (consoleErrors.length) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
+    await check('Edit API failure is detected', async () => {
+      const releaseCard = page.locator('.release-card').filter({ hasText: 'Automated smoke release' });
+      await releaseCard.getByRole('button', { name: 'Edit' }).click();
+      await page.getByRole('button', { name: 'Update Release Note' }).click();
+      await page.getByText('Edit failed: release update service is unavailable.').waitFor();
+    });
+
+    await check('Delete API failure is detected', async () => {
+      page.once('dialog', dialog => dialog.accept());
+      await page.getByRole('button', { name: 'Delete' }).first().click();
+      await page.getByText('Delete failed: release deletion service is unavailable.').waitFor();
+    });
+
+    await check('No browser console or unexpected network errors', async () => {
+      const unexpectedConsoleErrors = consoleErrors.filter(message =>
+        !message.includes('503') || (!message.includes('/api/release/edit') && !message.includes('/api/release/delete'))
+      );
+      if (unexpectedConsoleErrors.length) throw new Error(`Console errors: ${unexpectedConsoleErrors.join(' | ')}`);
       if (pageErrors.length) throw new Error(`Page errors: ${pageErrors.join(' | ')}`);
-      if (failedRequests.length) throw new Error(`Failed requests: ${failedRequests.join(' | ')}`);
+      const unexpectedRequests = failedRequests.filter(request =>
+        !request.includes('/api/release/edit') && !request.includes('/api/release/delete')
+      );
+      if (unexpectedRequests.length) throw new Error(`Failed requests: ${unexpectedRequests.join(' | ')}`);
     });
 
     await browser.close();
   } finally {
-    server.kill();
+    if (server) server.kill();
   }
 
   const failedTests = tests.filter(test => test.status === 'FAIL');
@@ -108,8 +143,8 @@ async function run() {
   const smokeResult = {
     deploymentId,
     completedAt,
-    service: 'product-release-dashboard',
-    environment: 'production',
+    service: serviceName,
+    environment: environmentName,
     status: smokeStatus,
     summary: smokeSummary,
     tests,
@@ -153,41 +188,49 @@ async function run() {
     return;
   }
 
-  const prompt = `/analyze-deployment ${deploymentId}\n` +
-    `Evidence package: ${evidencePath}\n` +
-    'Run the ordered agent pipeline and write artifacts to reports/<deployment-id>/ using stable filenames.\n' +
-    'Start with smoke-test results, correlate local logs and server-health evidence, compare supplied releases, perform RCA, recommend fixes, and publish 08-report.md.';
+  const outcome = runAgents({ deploymentId, evidencePath });
 
-  const claudeCommand = process.platform === 'win32' ? 'claude.cmd' : 'claude';
-  const claude = spawnSync(claudeCommand, [
-    '--print', prompt,
-    '--permission-mode', 'acceptEdits',
-    '--output-format', 'text'
-  ], { cwd: projectRoot, encoding: 'utf8', timeout: 600000 });
+  if (!outcome.ok) {
+    const reason = outcome.error || `exit code ${outcome.status}`;
+    console.error(`Claude agent pipeline failed: ${reason}`);
+    if (process.env.ALLOW_FALLBACK !== '1') {
+      console.error('Deterministic fallback is disabled. Set ALLOW_FALLBACK=1 to enable src/analyze.py.');
+      process.exit(outcome.status || 1);
+    }
+    console.error('Generating deterministic fallback report.');
 
-  if (claude.stdout) process.stdout.write(claude.stdout);
-  if (claude.stderr) process.stderr.write(claude.stderr);
-
-  if (claude.status !== 0) {
-    console.error('Claude agent pipeline failed. Generating deterministic fallback report.');
-
-    const pythonExecutable = 'C:\\Program Files\\Python313\\python.exe';
+    const pythonExecutable = process.env.PYTHON_EXECUTABLE || 'C:\\Program Files\\Python313\\python.exe';
     const analyzer = spawnSync(pythonExecutable, [
       'src/analyze.py',
       '--deployment-id', deploymentId,
-      '--service', 'product-release-dashboard',
-      '--environment', 'production',
+      '--service', serviceName,
+      '--environment', environmentName,
       '--current-version', evidence.currentVersion,
       '--previous-version', evidence.previousVersion,
       '--deployment-completed-at', timestamp,
       '--smoke-status', smokeStatus,
       '--smoke-summary', smokeSummary,
-      '--provider', 'local'
+      '--provider', provider
     ], { cwd: projectRoot, encoding: 'utf8' });
 
     if (analyzer.stdout) process.stdout.write(analyzer.stdout);
     if (analyzer.stderr) process.stderr.write(analyzer.stderr);
     if (analyzer.status !== 0) process.exit(analyzer.status || 1);
+    writeMetrics(deploymentId, { mode: 'fallback', ok: true, durationMs: null, fallbackReason: outcome.error || `exit code ${outcome.status}` });
+  }
+
+  const pythonExecutable = process.env.PYTHON_EXECUTABLE || 'C:\\Program Files\\Python313\\python.exe';
+  const jira = spawnSync(pythonExecutable, [
+    'src/jira_connector.py',
+    '--deployment-id', deploymentId,
+    '--report-path', path.join('reports', deploymentId, '08-report.md'),
+    '--evidence-path', evidencePath
+  ], { cwd: projectRoot, encoding: 'utf8', env: process.env });
+
+  if (jira.stdout) process.stdout.write(jira.stdout);
+  if (jira.stderr) process.stderr.write(jira.stderr);
+  if (jira.status !== 0) {
+    throw new Error(`Jira integration failed with exit code ${jira.status}`);
   }
 }
 

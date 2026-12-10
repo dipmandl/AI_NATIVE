@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 850" width="1040" height="850" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font-size: 22px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 12px; fill: #64748b; }
+      .box-title { font-size: 14px; font-weight: 700; fill: #0f172a; }
+      .box-text { font-size: 12px; fill: #334155; }
+      .edge { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .edge-dash { stroke: #475569; stroke-width: 2; fill: none; stroke-dasharray: 6 4; marker-end: url(#arrow); }
+      .link { stroke: #94a3b8; stroke-width: 1.5; fill: none; stroke-dasharray: 3 3; }
+      .input { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; }
+      .ctrl { fill: #ede9fe; stroke: #7c3aed; stroke-width: 1.5; }
+      .agent { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; }
+      .reason { fill: #fef3c7; stroke: #d97706; stroke-width: 1.5; }
+      .out { fill: #fee2e2; stroke: #dc2626; stroke-width: 1.5; }
+      .store { fill: #f1f5f9; stroke: #64748b; stroke-width: 1.5; }
+      .group { fill: none; stroke: #16a34a; stroke-width: 1.5; stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <rect width="1040" height="850" fill="#ffffff"/>
+  <text x="520" y="34" text-anchor="middle" class="title">Production Deployment and Incident Pipeline</text>
+
+  <!-- Entry points -->
+  <rect x="140" y="60" width="300" height="70" rx="8" class="input"/>
+  <text x="290" y="84" text-anchor="middle" class="box-title">1-2. Jenkins deployment</text>
+  <text x="290" y="103" text-anchor="middle" class="box-text">Deploy app + deterministic smoke tests</text>
+  <text x="290" y="119" text-anchor="middle" class="box-text">/analyze-deployment &lt;deployment-id&gt;</text>
+
+  <rect x="600" y="60" width="300" height="70" rx="8" class="input"/>
+  <text x="750" y="84" text-anchor="middle" class="box-title">Incident raised</text>
+  <text x="750" y="103" text-anchor="middle" class="box-text">Custom incident time range</text>
+  <text x="750" y="119" text-anchor="middle" class="box-text">/investigate-production &lt;description&gt;</text>
+
+  <!-- Orchestrator -->
+  <rect x="370" y="170" width="300" height="70" rx="8" class="ctrl"/>
+  <text x="520" y="194" text-anchor="middle" class="box-title">3. Orchestrator</text>
+  <text x="520" y="213" text-anchor="middle" class="box-text">Validate scope / time range</text>
+  <text x="520" y="229" text-anchor="middle" class="box-text">Create analysis workspace</text>
+
+  <path d="M290,130 L290,150 L470,150 L470,170" class="edge"/>
+  <path d="M750,130 L750,150 L570,150 L570,170" class="edge"/>
+
+  <!-- Specialist agents group -->
+  <rect x="70" y="272" width="900" height="130" rx="10" class="group"/>
+  <text x="85" y="290" class="sub">Evidence agents (baseline vs. post-deployment, or incident range)</text>
+
+  <rect x="90" y="302" width="260" height="80" rx="8" class="agent"/>
+  <text x="220" y="326" text-anchor="middle" class="box-title">4. Deployment Agent</text>
+  <text x="220" y="346" text-anchor="middle" class="box-text">Deployment status and timing</text>
+  <text x="220" y="362" text-anchor="middle" class="box-text">&#8594; 02-deployment-summary.md</text>
+
+  <rect x="390" y="302" width="260" height="80" rx="8" class="agent"/>
+  <text x="520" y="326" text-anchor="middle" class="box-title">5. Log Analyzer</text>
+  <text x="520" y="346" text-anchor="middle" class="box-text">Baseline vs. post-deploy logs</text>
+  <text x="520" y="362" text-anchor="middle" class="box-text">&#8594; 03-error-analysis.md</text>
+
+  <rect x="690" y="302" width="260" height="80" rx="8" class="agent"/>
+  <text x="820" y="326" text-anchor="middle" class="box-title">6. Change Analyzer</text>
+  <text x="820" y="346" text-anchor="middle" class="box-text">Previous vs. current release</text>
+  <text x="820" y="362" text-anchor="middle" class="box-text">&#8594; 05-change-impact.md</text>
+
+  <line x1="520" y1="240" x2="520" y2="272" class="edge"/>
+
+  <!-- Smoke evidence side input -->
+  <rect x="80" y="445" width="220" height="70" rx="8" class="store"/>
+  <text x="190" y="469" text-anchor="middle" class="box-title">Smoke evidence (Jenkins)</text>
+  <text x="190" y="488" text-anchor="middle" class="box-text">reports/&lt;id&gt;/</text>
+  <text x="190" y="504" text-anchor="middle" class="box-text">04-smoke-test-results.md</text>
+  <line x1="300" y1="480" x2="370" y2="480" class="edge-dash"/>
+
+  <!-- RCA -->
+  <rect x="370" y="440" width="300" height="80" rx="8" class="reason"/>
+  <text x="520" y="464" text-anchor="middle" class="box-title">7. RCA Agent</text>
+  <text x="520" y="484" text-anchor="middle" class="box-text">Correlate smoke, logs, deployment, release</text>
+  <text x="520" y="500" text-anchor="middle" class="box-text">Confidence: high / medium / low</text>
+  <line x1="520" y1="402" x2="520" y2="440" class="edge"/>
+
+  <!-- Solution -->
+  <rect x="370" y="560" width="300" height="80" rx="8" class="reason"/>
+  <text x="520" y="584" text-anchor="middle" class="box-title">8. Solution Agent</text>
+  <text x="520" y="604" text-anchor="middle" class="box-text">Containment, rollback, permanent fix</text>
+  <text x="520" y="620" text-anchor="middle" class="box-text">&#8594; 07-remediation-plan.md</text>
+  <line x1="520" y1="520" x2="520" y2="560" class="edge"/>
+
+  <!-- Report -->
+  <rect x="370" y="680" width="300" height="70" rx="8" class="out"/>
+  <text x="520" y="704" text-anchor="middle" class="box-title">9. Report Agent</text>
+  <text x="520" y="724" text-anchor="middle" class="box-text">Traceable final report</text>
+  <text x="520" y="740" text-anchor="middle" class="box-text">&#8594; 08-report.md</text>
+  <line x1="520" y1="640" x2="520" y2="680" class="edge"/>
+
+  <!-- Jira -->
+  <rect x="370" y="780" width="300" height="50" rx="8" class="store"/>
+  <text x="520" y="802" text-anchor="middle" class="box-title">10. Jira connector</text>
+  <text x="520" y="819" text-anchor="middle" class="box-text">Only for confirmed issue + enabled config</text>
+  <line x1="520" y1="750" x2="520" y2="780" class="edge-dash"/>
+
+  <!-- Artifacts -->
+  <rect x="740" y="470" width="270" height="200" rx="8" class="store"/>
+  <text x="875" y="494" text-anchor="middle" class="box-title">reports/&lt;target-id&gt;/</text>
+  <text x="755" y="516" class="box-text">01-investigation-status.md</text>
+  <text x="755" y="534" class="box-text">02-deployment-summary.md</text>
+  <text x="755" y="552" class="box-text">03-error-analysis.md</text>
+  <text x="755" y="570" class="box-text">04-smoke-test-results.md</text>
+  <text x="755" y="588" class="box-text">05-change-impact.md</text>
+  <text x="755" y="606" class="box-text">06-root-cause-analysis.md (RCA only)</text>
+  <text x="755" y="624" class="box-text">07-remediation-plan.md (Solution only)</text>
+  <text x="755" y="642" class="box-text">08-report.md (always)</text>
+  <text x="755" y="660" class="sub">Written only under this folder</text>
+  <line x1="670" y1="715" x2="875" y2="715" class="link"/>
+  <line x1="875" y1="670" x2="875" y2="715" class="link"/>
+
+  <!-- Legend -->
+  <rect x="60" y="600" width="14" height="14" class="input"/><text x="82" y="612" class="box-text">Trigger</text>
+  <rect x="60" y="624" width="14" height="14" class="ctrl"/><text x="82" y="636" class="box-text">Control</text>
+  <rect x="60" y="648" width="14" height="14" class="agent"/><text x="82" y="660" class="box-text">Evidence agent</text>
+  <rect x="60" y="672" width="14" height="14" class="reason"/><text x="82" y="684" class="box-text">Reasoning agent</text>
+  <rect x="60" y="696" width="14" height="14" class="out"/><text x="82" y="708" class="box-text">Output</text>
+  <rect x="60" y="720" width="14" height="14" class="store"/><text x="82" y="732" class="box-text">Artifact / integration</text>
+  <line x1="60" y1="752" x2="74" y2="752" class="edge-dash" marker-end="none"/><text x="82" y="756" class="box-text">Conditional / evidence input</text>
+</svg>

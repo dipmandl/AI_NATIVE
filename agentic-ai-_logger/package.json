@@ -1,0 +1,19 @@
+{
+  "name": "agentic-ai-production-logger",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "serve": "python server.py",
+    "test": "node scripts/run-deployment-analysis.js",
+    "analyze": "node scripts/run-deployment-analysis.js",
+    "pipeline:local": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",
+    "pipeline:azure": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",
+    "pipeline:aws": "powershell -ExecutionPolicy Bypass -File scripts/run-pipeline.ps1",
+    "jira:ticket": "powershell -ExecutionPolicy Bypass -File scripts/run-jira-ticket.ps1",
+    "agents": "node scripts/run-agents.js",
+    "evals": "python evals/run_evals.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

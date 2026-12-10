@@ -17,6 +17,7 @@ Validate completed deployments with smoke tests, analyze post-deployment logs, c
 7. RCA Agent correlates smoke evidence, logs, deployment, and release evidence.
 8. Solution Agent recommends containment, rollback, or permanent fixes.
 9. Report Agent publishes the final report.
+10. Jira connector creates or updates a ticket only for a confirmed issue and enabled configuration.
 
 ## Incident Pipeline
 Use the same evidence pipeline when an incident is raised, with a custom incident time range instead of deployment baseline windows.
@@ -31,15 +32,17 @@ Use the same evidence pipeline when an incident is raised, with a custom inciden
 - Stop and request clarification when required incident scope or time range is missing.
 
 ## Artifact Contract
-Write each investigation result to `.claude/investigations/<incident-id>/` with stable filenames:
+Write each deployment or incident result only under `reports/<target-id>/` with stable filenames:
 - `01-investigation-status.md`
 - `02-deployment-summary.md`
 - `03-error-analysis.md`
 - `04-smoke-test-results.md`
 - `05-change-impact.md`
-- `06-root-cause-analysis.md`
-- `07-remediation-plan.md`
-- `08-report.md`
+- `06-root-cause-analysis.md` — created only when RCA is activated
+- `07-remediation-plan.md` — created only when Solution is activated
+- `08-report.md` — always created for completed analysis
+
+The RCA, Solution, and Report Generator skills must not write outside `reports/<target-id>/`.
 
 ## Commands
 - Run `/investigate-production <incident description>` for incident investigation.

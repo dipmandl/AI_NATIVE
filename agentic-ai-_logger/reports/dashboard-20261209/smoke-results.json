@@ -1,0 +1,47 @@
+{
+  "deploymentId": "dashboard-20261209",
+  "completedAt": "2026-12-09T11:51:07Z",
+  "service": "product-release-dashboard",
+  "environment": "local",
+  "status": "FAIL",
+  "summary": "No browser console or unexpected network errors: Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+  "tests": [
+    {
+      "name": "Dashboard loads",
+      "status": "PASS"
+    },
+    {
+      "name": "Release form is visible",
+      "status": "PASS"
+    },
+    {
+      "name": "Team name is required",
+      "status": "PASS"
+    },
+    {
+      "name": "Release note can be created",
+      "status": "PASS"
+    },
+    {
+      "name": "Edit API failure is detected",
+      "status": "PASS"
+    },
+    {
+      "name": "Delete API failure is detected",
+      "status": "PASS"
+    },
+    {
+      "name": "No browser console or unexpected network errors",
+      "status": "FAIL",
+      "error": "Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    }
+  ],
+  "browserEvidence": {
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "pageErrors": [],
+    "failedRequests": []
+  }
+}

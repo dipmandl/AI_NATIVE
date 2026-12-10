@@ -6,10 +6,24 @@ pipeline {
         string(name: 'RELEASE_VERSION', defaultValue: '', description: 'Current release version')
         string(name: 'PREVIOUS_RELEASE_VERSION', defaultValue: '', description: 'Previous release version')
         choice(name: 'ENVIRONMENT', choices: ['production', 'staging'], description: 'Deployment environment')
+        choice(name: 'JIRA_ENABLED', choices: ['false', 'true'], description: 'Create or update Jira incidents for detected issues')
+        string(name: 'JIRA_URL', defaultValue: '', description: 'Jira Cloud base URL')
+        string(name: 'JIRA_PROJECT_KEY', defaultValue: '', description: 'Jira project key')
+        string(name: 'JIRA_EMAIL', defaultValue: '', description: 'Jira automation account email')
+        string(name: 'JIRA_ISSUE_TYPE', defaultValue: 'Incident', description: 'Jira issue type')
+        string(name: 'JIRA_RELEASE_FIELD', defaultValue: '', description: 'Optional Jira custom release field ID')
+        string(name: 'JIRA_COMPONENTS', defaultValue: '', description: 'Optional comma-separated Jira component names')
     }
 
     environment {
         DEPLOYMENT_COMPLETED_AT = ""
+        JIRA_ENABLED = "${params.JIRA_ENABLED}"
+        JIRA_URL = "${params.JIRA_URL}"
+        JIRA_PROJECT_KEY = "${params.JIRA_PROJECT_KEY}"
+        JIRA_EMAIL = "${params.JIRA_EMAIL}"
+        JIRA_ISSUE_TYPE = "${params.JIRA_ISSUE_TYPE}"
+        JIRA_RELEASE_FIELD = "${params.JIRA_RELEASE_FIELD}"
+        JIRA_COMPONENTS = "${params.JIRA_COMPONENTS}"
     }
 
     stages {
@@ -55,22 +69,44 @@ pipeline {
         stage('Agent Analysis') {
             steps {
                 script {
-                    sh """
-                        claude --print "/analyze-deployment ${env.DEPLOYMENT_ID}" \
-                          --permission-mode acceptEdits \
-                          --output-format text
-                    """
+                    // Wraps `claude --print` and writes reports/<id>/run-metrics.json (tokens, cost, agents invoked).
+                    // Optional cost controls: CLAUDE_MODEL, CLAUDE_MAX_TURNS.
+                    sh "node scripts/run-agents.js ${env.DEPLOYMENT_ID}"
                 }
+            }
+        }
+
+        stage('Evaluate') {
+            steps {
+                // Rule-based gate: artifact contract, required sections, secrets, RCA/Solution routing.
+                sh "python3 src/report_validator.py reports/${env.DEPLOYMENT_ID} --strict --write"
+                sh 'python3 evals/run_evals.py'
             }
         }
 
         stage('Publish Report') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'reports/**/smoke-results.json,reports/**/evidence.json,reports/**/08-report.md',
+                    artifacts: 'reports/**/smoke-results.json,reports/**/evidence.json,reports/**/0*.md,reports/**/run-metrics.json,reports/**/agent-events.jsonl,reports/**/eval-result.json',
                     fingerprint: true,
                     allowEmptyArchive: true
                 )
+            }
+        }
+
+        stage('Jira Ticket') {
+            when {
+                expression { return env.JIRA_ENABLED == 'true' }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'jira-api-token', variable: 'JIRA_API_TOKEN')]) {
+                    sh """
+                        python3 src/jira_connector.py \
+                          --deployment-id ${env.DEPLOYMENT_ID} \
+                          --report-path reports/${env.DEPLOYMENT_ID}/08-report.md \
+                          --evidence-path reports/${env.DEPLOYMENT_ID}/evidence.json
+                    """
+                }
             }
         }
     }

@@ -9,6 +9,7 @@ model: inherit
 
 ## Responsibility
 Produce a concise, traceable final investigation report from all prior artifacts.
+After report generation, trigger the Jira connector only when the report indicates a confirmed issue and Jira is enabled.
 
 ## Output
 Write `08-report.md` and, if requested, `08-report.html`.

@@ -1,0 +1,10 @@
+{
+  "target": "dashboard-20261209",
+  "passed": true,
+  "checks": 84,
+  "errors": [],
+  "warnings": [
+    "report does not mention: scope/timeline"
+  ],
+  "status": "CREATED"
+}

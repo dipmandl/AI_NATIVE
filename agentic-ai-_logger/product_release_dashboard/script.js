@@ -1,5 +1,41 @@
 const STORAGE_KEY = "releaseNotesDashboard.releases";
 
+async function sendApplicationLog(severity, message, extra = {}) {
+  const record = {
+    timestamp: new Date().toISOString(),
+    severity,
+    service: "product-release-dashboard",
+    environment: "local",
+    host: "browser",
+    message,
+    ...extra
+  };
+
+  try {
+    await fetch("/api/logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(record)
+    });
+  } catch (error) {
+    console.error("Unable to send application log", error);
+  }
+}
+
+window.addEventListener("error", event => {
+  sendApplicationLog("ERROR", "Unhandled browser error", {
+    exception: event.error?.name || "BrowserError",
+    details: event.message
+  });
+});
+
+window.addEventListener("unhandledrejection", event => {
+  sendApplicationLog("ERROR", "Unhandled promise rejection", {
+    exception: event.reason?.name || "PromiseRejection",
+    details: String(event.reason?.message || event.reason)
+  });
+});
+
 const releaseForm = document.getElementById("release-form");
 const releaseList = document.getElementById("release-list");
 const template = document.getElementById("release-card-template");
@@ -20,7 +56,7 @@ let editingReleaseId = null;
 
 renderReleaseList();
 
-releaseForm.addEventListener("submit", (event) => {
+releaseForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearTeamNameError();
 
@@ -36,6 +72,10 @@ releaseForm.addEventListener("submit", (event) => {
   };
 
   if (!payload.teamName) {
+    sendApplicationLog("WARN", "Release note submission rejected: team name is required", {
+      eventType: "validation_error",
+      field: "teamName"
+    });
     showTeamNameError("Team name is required.");
     teamNameInput.focus();
     return;
@@ -46,6 +86,20 @@ releaseForm.addEventListener("submit", (event) => {
   }
 
   if (editingReleaseId) {
+    // Demo-only failure: exercise the agent pipeline with an API error.
+    const editResponse = await fetch("/api/release/edit").catch(() => null);
+    if (!editResponse || !editResponse.ok) {
+      sendApplicationLog("ERROR", "Release edit API returned HTTP 503", {
+        eventType: "api_failure",
+        endpoint: "/api/release/edit",
+        statusCode: editResponse?.status || 503,
+        exception: "ServiceUnavailableException",
+        operation: "update"
+      });
+      setTransferStatus("Edit failed: release update service is unavailable.", "error");
+      return;
+    }
+
     releases = releases.map((release) => {
       if (release.id !== editingReleaseId) {
         return release;
@@ -56,6 +110,12 @@ releaseForm.addEventListener("submit", (event) => {
         ...payload
       };
     });
+    sendApplicationLog("INFO", "Release note updated", {
+      eventType: "release_mutation",
+      product: payload.product,
+      version: payload.version,
+      operation: "update"
+    });
     resetEditMode();
   } else {
     releases.unshift({
@@ -63,6 +123,12 @@ releaseForm.addEventListener("submit", (event) => {
       ...payload
     });
     releaseForm.reset();
+    sendApplicationLog("INFO", "Release note created", {
+      eventType: "release_mutation",
+      product: payload.product,
+      version: payload.version,
+      operation: "create"
+    });
   }
 
   saveReleases(releases);
@@ -191,13 +257,35 @@ function deleteRelease(id) {
     return;
   }
 
-  releases = releases.filter((release) => release.id !== id);
-  if (editingReleaseId === id) {
-    resetEditMode();
-  }
+  fetch("/api/release/delete")
+    .then(response => {
+      if (!response.ok) {
+        sendApplicationLog("ERROR", "Release delete API returned HTTP 503", {
+          eventType: "api_failure",
+          endpoint: "/api/release/delete",
+          statusCode: response.status,
+          exception: "ServiceUnavailableException",
+          operation: "delete"
+        });
+        setTransferStatus("Delete failed: release deletion service is unavailable.", "error");
+        return;
+      }
 
-  saveReleases(releases);
-  renderReleaseList();
+      releases = releases.filter((release) => release.id !== id);
+      saveReleases(releases);
+      renderReleaseList();
+      setTransferStatus("Release note deleted successfully.", "success");
+    })
+    .catch(() => {
+      sendApplicationLog("ERROR", "Release delete API request failed", {
+        eventType: "api_failure",
+        endpoint: "/api/release/delete",
+        statusCode: 503,
+        exception: "DeleteOperationUnavailableException",
+        operation: "delete"
+      });
+      setTransferStatus("Delete failed: release deletion service is unavailable.", "error");
+    });
 }
 
 function generateId() {

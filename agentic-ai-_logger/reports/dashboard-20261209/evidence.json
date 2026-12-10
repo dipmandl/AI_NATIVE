@@ -1,0 +1,80 @@
+{
+  "mode": "analyze-deployment",
+  "deploymentId": "dashboard-20261209",
+  "deploymentCompletedAt": "2026-12-09T11:51:07Z",
+  "service": "product-release-dashboard",
+  "environment": "production",
+  "currentVersion": "v1.1.0",
+  "previousVersion": "v1.0.0",
+  "smokeTests": {
+    "deploymentId": "dashboard-20261209",
+    "completedAt": "2026-12-09T11:51:07Z",
+    "service": "product-release-dashboard",
+    "environment": "local",
+    "status": "FAIL",
+    "summary": "No browser console or unexpected network errors: Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "tests": [
+      {
+        "name": "Dashboard loads",
+        "status": "PASS"
+      },
+      {
+        "name": "Release form is visible",
+        "status": "PASS"
+      },
+      {
+        "name": "Team name is required",
+        "status": "PASS"
+      },
+      {
+        "name": "Release note can be created",
+        "status": "PASS"
+      },
+      {
+        "name": "Edit API failure is detected",
+        "status": "PASS"
+      },
+      {
+        "name": "Delete API failure is detected",
+        "status": "PASS"
+      },
+      {
+        "name": "No browser console or unexpected network errors",
+        "status": "FAIL",
+        "error": "Console errors: Failed to load resource: the server responded with a status of 503 (Service Unavailable) | Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      }
+    ],
+    "browserEvidence": {
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+        "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+      ],
+      "pageErrors": [],
+      "failedRequests": []
+    }
+  },
+  "evidencePaths": {
+    "smokeResults": "C:\\Users\\DipakMandlik\\OneDrive - EPAM\\Desktop\\AI Native\\AI Native Engineer\\Production Logger\\agentic-ai-_logger\\reports\\dashboard-20261209\\smoke-results.json",
+    "localLogs": "C:\\Users\\DipakMandlik\\OneDrive - EPAM\\Desktop\\AI Native\\AI Native Engineer\\Production Logger\\agentic-ai-_logger\\logs\\application.jsonl"
+  },
+  "serverHealth": {
+    "baseUrl": "http://127.0.0.1:4173",
+    "responsive": true,
+    "hostPlatform": "win32",
+    "cpuCount": 20,
+    "loadAverage": [
+      0,
+      0,
+      0
+    ],
+    "freeMemoryBytes": 11635761152,
+    "totalMemoryBytes": 34029125632
+  },
+  "jira": {
+    "issueKey": "CS-55",
+    "issueUrl": "https://mandlikdipak52.atlassian.net/browse/CS-55",
+    "status": "created",
+    "projectKey": "CS",
+    "deploymentId": "dashboard-20261209"
+  }
+}

@@ -163,7 +163,7 @@ def main():
     parser.add_argument("--smoke-status", choices=["PASS", "FAIL", "NOT_RUN"], default="NOT_RUN")
     parser.add_argument("--smoke-summary", default="Smoke tests were not supplied.")
     parser.add_argument("--config", default="config/pipeline.json")
-    parser.add_argument("--provider", choices=["local", "azure"], default=None)
+    parser.add_argument("--provider", choices=["local", "azure", "aws"], default=None)
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parent.parent
@@ -182,9 +182,12 @@ def main():
 
     if provider == "local":
         records = read_local_logs(project_root, config["local"]["log_file"], service, environment)
-    else:
+    elif provider == "azure":
         from azure_collector import collect_azure_logs
         records = collect_azure_logs(config, service, baseline_start, observation_end)
+    elif provider == "aws":
+        from aws_collector import collect_aws_logs
+        records = collect_aws_logs(config, service, baseline_start, observation_end)
 
     baseline = [record for record in records if baseline_start <= record["timestamp"] <= completed]
     observation = [record for record in records if completed < record["timestamp"] <= observation_end]

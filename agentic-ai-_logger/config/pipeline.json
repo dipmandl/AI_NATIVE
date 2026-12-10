@@ -1,8 +1,9 @@
 {
   "provider": "local",
   "application": {
-    "service": "checkout-api",
-    "environment": "production"
+    "service": "product-release-dashboard",
+    "environment": "local",
+    "base_url_env": "APPLICATION_URL"
   },
   "local": {
     "log_file": "logs/application.jsonl"
@@ -25,5 +26,21 @@
   },
   "reporting": {
     "output_directory": "reports"
+  },
+  "aws": {
+    "region": "",
+    "log_group": "",
+    "filter_pattern": "",
+    "environment": "production",
+    "limit": 10000
+  },
+  "jira": {
+    "enabled": true,
+    "url": "https://mandlikdipak52.atlassian.net/",
+    "email": "mandlikdipak52@gmail.com",
+    "project_key": "CS",
+    "issue_type": "Bug",
+    "release_field": "",
+    "components": ""
   }
 }

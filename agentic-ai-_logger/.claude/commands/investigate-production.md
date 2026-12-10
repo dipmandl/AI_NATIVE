@@ -12,9 +12,9 @@ Request:
 $ARGUMENTS
 
 Requirements:
-- Create a unique incident workspace under `.claude/investigations/<incident-id>/`.
+- Create a unique incident workspace under `reports/<incident-id>/` and write all artifacts only there.
 - Execute specialist agents in pipeline order.
 - Pass artifact paths and a shared evidence context between agents.
 - Continue only when an agent has enough evidence; otherwise mark blocked and explain why.
-- Produce final Markdown report at `08-report.md`.
+- Produce final Markdown report at `reports/<incident-id>/08-report.md`.
 - Return the investigation status and report path.

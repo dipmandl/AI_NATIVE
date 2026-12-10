@@ -1,0 +1,10 @@
+{
+  "description": "Healthy deployment: smoke tests pass and no new errors. RCA and Solution must be skipped.",
+  "target_id": "local-server-demo",
+  "expect": {
+    "status": "HEALTHY",
+    "rca": false,
+    "solution": false,
+    "must_not_contain": ["root cause confirmed"]
+  }
+}

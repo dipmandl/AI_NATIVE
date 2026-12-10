@@ -1,0 +1,42 @@
+{
+  "deploymentId": "dashboard-20261209",
+  "finishedAt": "2026-12-09T11:53:42.986Z",
+  "mode": "agents",
+  "ok": true,
+  "exitCode": 0,
+  "error": null,
+  "durationMs": 151004,
+  "wallMs": 153964,
+  "numTurns": 17,
+  "costUsd": 0.7598403000000001,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 70181,
+    "cache_read_input_tokens": 469241,
+    "output_tokens": 13196,
+    "output_tokens_details": {
+      "thinking_tokens": 3350
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 70181,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "sessionId": "4c1b5b5d-1970-4fee-87d4-f3f8a06f3fdd",
+  "model": "default",
+  "telemetry": {
+    "agents": {},
+    "skills": {},
+    "outsideReports": [],
+    "eventCount": 12
+  }
+}
